@@ -493,6 +493,7 @@ There's no installer at present so if you want to run tbon on your own computer,
   * The parser requires Parsimonious (pip install parsimonious).
   * The test suite needs to be run with PyTest (pip install pytest).
   * To create a midi file, you'll need MIDIUtil (pip install MIDIUtil)
+  * The MIDI structure tests read the generated files back with Mido (pip install mido)
 
 ## Quick Start
 Begin by building the examples. Assuming you've cloned into `~/tbon` do the following:
@@ -508,7 +509,7 @@ unrelated Python install, such as the one bundled with some other applications).
 From a cloned repository:
 ```
 cd tbon
-py -m pip install parsimonious MIDIUtil pytest
+py -m pip install parsimonious MIDIUtil pytest mido
 py tbon.py examples/*.tb*
 ```
 This works the same way from PowerShell, `cmd.exe`, or Git Bash — tbon expands the
