@@ -20,7 +20,7 @@ from parsimonious.grammar import Grammar
 def parse(source):
     """Parse tbon Source"""
     grammar = Grammar(
-        """
+        r"""
         score = wsc* music*
         music = (partswitch*  bar+)+ wsc*
         partswitch = "P=" partnum

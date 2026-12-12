@@ -502,6 +502,19 @@ cd ~/tbon
 ```
 Tbon will process the notation source files in the examples directory and create MIDI files you can play or import into your favorite notation editor or DAW.
 
+### Windows
+On Windows, use the `py` launcher to run tbon (plain `python` may resolve to an
+unrelated Python install, such as the one bundled with some other applications).
+From a cloned repository:
+```
+cd tbon
+py -m pip install parsimonious MIDIUtil pytest
+py tbon.py examples/*.tb*
+```
+This works the same way from PowerShell, `cmd.exe`, or Git Bash — tbon expands the
+`examples/*.tb*` wildcard itself, so you don't need any shell-specific glob syntax.
+To run the test suite: `py -m pytest`.
+
 You can create your own input files with a text editor using the syntax described below. I suggest making a symbolic link from somewhere in your path to `~/tbon.py` so you can save your work outside the repo.
 
 To dive deeper, look at `parser.py` and `test_parser.py`.
