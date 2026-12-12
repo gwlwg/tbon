@@ -520,6 +520,25 @@ You can create your own input files with a text editor using the syntax describe
 
 To dive deeper, look at `parser.py` and `test_parser.py`.
 
+## Graphical interface (GUI)
+`gui.py` is a small dark-mode desktop app for quickly auditioning tbon
+notation: type (or paste) tbon in the text box, choose whether pitches are
+letters (`a-g`) or numbers (`1-7`), and press **Play** to hear the MIDI that
+tbon generates. Playback uses your operating system's built-in General MIDI
+synthesizer, so no soundfont is required.
+
+It needs `pygame` in addition to tbon's own dependencies:
+```
+py -m pip install pygame
+py gui.py
+```
+On Python 3.14 and newer, `pygame` may not have a prebuilt wheel yet; install
+`pygame-ce` instead (it imports under the same name):
+```
+py -m pip install pygame-ce
+py gui.py
+```
+
 
 ## Command line
 The top level executable is `tbon.py`. As I mentioned earlier it's useful to make a symbolic link to it somewhere in your path. For example, I did `ln -s ~/tbon.py ~/bin/tbon` so I can type `tbon` from any directory to process input files. Here's the help available by typing `tbon -h`.
