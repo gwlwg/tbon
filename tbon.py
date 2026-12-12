@@ -7,6 +7,7 @@ Copyright 2017 Ellis & Grant, Inc.
 """
 #pylint: disable=too-many-branches
 import os
+import glob
 import argparse
 from midiutil import MIDIFile, SHARPS, FLATS, MAJOR, MINOR
 from parser import MidiEvaluator
@@ -102,7 +103,7 @@ def make_midi(tbon, outfile,
             ## Instrument change
             time = m[1]
             instrument = m[2] - 1 ## convert to 0 index
-            track = m[3] + 1
+            track = m[3]
             chan = m[4] - 1
             MyMIDI.addProgramChange(track, chan, time, instrument)
 
@@ -183,7 +184,20 @@ if __name__ == '__main__':
     _parser.add_argument("filename", nargs='+',
                          help="one or more files of tbon notation")
     _args = _parser.parse_args()
-    for f in _args.filename:
+    ## Expand any wildcard patterns ourselves so the same command works
+    ## on shells that don't expand globs (Windows cmd.exe and PowerShell).
+    ## On shells that do expand (bash), the arguments are already real
+    ## paths with no magic characters, so this is a no-op for them.
+    _files = []
+    for _pat in _args.filename:
+        if glob.has_magic(_pat):
+            _matches = sorted(glob.glob(_pat))
+            if not _matches:
+                raise SystemExit("No files match pattern: {}".format(_pat))
+            _files.extend(_matches)
+        else:
+            _files.append(_pat)
+    for f in _files:
         _name, _ext = os.path.splitext(f)
         if _ext.lower() not in (".tba", ".tbn"):
             raise Exception("File xxtension must be .tba or .tbn")
@@ -195,7 +209,7 @@ if __name__ == '__main__':
         _both_outfile = _name + "_with_metronome.mid"
 
         print("Processing {}".format(f))
-        with open(f) as infile:
+        with open(f, encoding='utf-8') as infile:
             _source = infile.read()
         if not _args.quiet:
             print(_source)
