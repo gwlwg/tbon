@@ -32,6 +32,10 @@ DEFAULT_SOURCE = """\
 K=F
 z - cc | d c f  | e - cc | d c ^g | f - cc |
 ^c a f | e d ^bb | a f g  | f - - |
+
+/* Absolute octave mode: O=4 is the octave starting at Middle C.
+   Each letter stays in that register; only the top c needs ^. */
+K=C O=4 c d e f g a b ^c |
 """
 
 ## Dark colour palette.

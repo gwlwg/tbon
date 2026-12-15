@@ -7,6 +7,7 @@ Copyright 2017 Ellis & Grant, Inc.
 """
 #pylint: disable=too-many-branches
 import os
+import sys
 import glob
 import argparse
 from midiutil import MIDIFile, SHARPS, FLATS, MAJOR, MINOR
@@ -172,6 +173,16 @@ def print_beat_map(partnum, beat_map, first_bar_number=0):
             break
 
 if __name__ == '__main__':
+    ## Force UTF-8 on stdout/stderr so progress output containing music
+    ## symbols (flats, sharps, naturals) prints correctly on Windows consoles
+    ## and when stdout is redirected to a file (which otherwise defaults to
+    ## cp1252 and raises UnicodeEncodeError on characters like U+266D).
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            _stream.reconfigure(encoding='utf-8')
+        except (AttributeError, ValueError):
+            pass
+
     _parser = argparse.ArgumentParser()
     _parser.add_argument('-b', '--firstbar', type=int, default=0,
                          help="The measure number of the first measure."
