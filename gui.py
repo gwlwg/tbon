@@ -83,11 +83,15 @@ class TbonGui:
         self._build_statusbar()
 
         if self._audio_ok:
-            self._set_status("Ready. Type tbon notation and press Play.")
+            self._set_status("Ready. Type tbon notation and press Play (F5).")
         else:
             self._set_status(
                 "Audio unavailable: could not initialise the MIDI mixer.",
                 error=True)
+
+        ## F5 starts playback from anywhere in the window (does not conflict
+        ## with typing in the editor, unlike the spacebar).
+        root.bind("<F5>", self.on_play)
 
         root.protocol("WM_DELETE_WINDOW", self._on_close)
 
@@ -136,7 +140,7 @@ class TbonGui:
         ttk.Radiobutton(bar, text="Numbers (1-7)", value="numbers",
                         variable=self.mode).pack(side="left")
 
-        ttk.Button(bar, text="▶ Play", command=self.on_play).pack(
+        ttk.Button(bar, text="▶ Play (F5)", command=self.on_play).pack(
             side="left", padx=(16, 4))
         ttk.Button(bar, text="■ Stop", command=self.on_stop).pack(
             side="left")
@@ -163,7 +167,7 @@ class TbonGui:
 
     ## ---- actions -------------------------------------------------------
 
-    def on_play(self):
+    def on_play(self, event=None):
         source = self.editor.get("1.0", "end")
         numeric = self.mode.get() == "numbers"
 
