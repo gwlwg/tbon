@@ -89,9 +89,10 @@ class TbonGui:
                 "Audio unavailable: could not initialise the MIDI mixer.",
                 error=True)
 
-        ## F5 starts playback from anywhere in the window (does not conflict
-        ## with typing in the editor, unlike the spacebar).
+        ## F5 starts playback and Esc stops it, from anywhere in the window
+        ## (neither conflicts with typing in the editor, unlike the spacebar).
         root.bind("<F5>", self.on_play)
+        root.bind("<Escape>", self.on_stop)
 
         root.protocol("WM_DELETE_WINDOW", self._on_close)
 
@@ -142,7 +143,7 @@ class TbonGui:
 
         ttk.Button(bar, text="▶ Play (F5)", command=self.on_play).pack(
             side="left", padx=(16, 4))
-        ttk.Button(bar, text="■ Stop", command=self.on_stop).pack(
+        ttk.Button(bar, text="■ Stop (Esc)", command=self.on_stop).pack(
             side="left")
 
     def _build_editor(self):
@@ -199,7 +200,7 @@ class TbonGui:
         except pygame.error as exc:
             self._set_status("Playback error: {}".format(exc), error=True)
 
-    def on_stop(self):
+    def on_stop(self, event=None):
         if self._audio_ok:
             pygame.mixer.music.stop()
             self._set_status("Stopped.")
