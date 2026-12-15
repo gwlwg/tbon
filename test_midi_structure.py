@@ -177,3 +177,36 @@ def test_happy_tempo(tmp_path):
     _ev, mf = _build('happy.tbn', tmp_path)
     tempos = [m.tempo for m in _meta_values(mf, 'set_tempo')]
     assert mido.bpm2tempo(120) in tempos
+
+
+# --- final note must not be clipped: end-of-track is padded past it ---
+
+def _last_note_off_tick(mf):
+    last = 0
+    for track in mf.tracks:
+        abs_ticks = 0
+        for msg in track:
+            abs_ticks += msg.time
+            if msg.type == 'note_off' or (msg.type == 'note_on'
+                                          and msg.velocity == 0):
+                last = max(last, abs_ticks)
+    return last
+
+
+def _end_of_track_tick(mf):
+    end = 0
+    for track in mf.tracks:
+        abs_ticks = 0
+        for msg in track:
+            abs_ticks += msg.time
+            if msg.type == 'end_of_track':
+                end = max(end, abs_ticks)
+    return end
+
+
+@pytest.mark.parametrize('name', ALL_EXAMPLES)
+def test_end_of_track_padded_past_last_note(name, tmp_path):
+    """End-of-track must sit after the last note-off, so players that stop at
+    end-of-track (e.g. SDL_mixer / pygame) do not clip the final note."""
+    _ev, mf = _build(name, tmp_path)
+    assert _end_of_track_tick(mf) > _last_note_off_tick(mf)

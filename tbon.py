@@ -12,6 +12,10 @@ import glob
 import argparse
 from midiutil import MIDIFile, SHARPS, FLATS, MAJOR, MINOR
 from parser import MidiEvaluator
+
+## Beats of trailing silence added after the last note so players that stop
+## at end-of-track (e.g. SDL_mixer / pygame) do not clip the final note.
+END_PAD_BEATS = 1.0
 def evaluate(source, numeric=True):
     """ Run the MidiEvaluator and return the output """
     if numeric:
@@ -128,6 +132,20 @@ def make_midi(tbon, outfile,
             add_notes(notes, track)
         metrotrack = numparts ## because 0-indexing
         add_notes(metronotes, metrotrack)
+
+    ## Pad the end of the file so players that halt at end-of-track (notably
+    ## SDL_mixer / pygame) do not clip the final note. MIDIUtil places the
+    ## end-of-track marker at the last event, which otherwise coincides with
+    ## the final note-off. We add a silent text meta event a little later so
+    ## end-of-track is pushed past the last note. This adds no note events, so
+    ## it does not affect note content, only trailing silence.
+    end_time = 0.0
+    for _notes in list(parts) + [metronotes]:
+        for _pitch, _start, _stop, _vel, _chan in _notes:
+            if _stop > end_time:
+                end_time = _stop
+    if end_time > 0:
+        MyMIDI.addText(trk0, end_time + END_PAD_BEATS, "end")
 
     with open(outfile, "wb") as output_file:
         MyMIDI.writeFile(output_file)
