@@ -211,7 +211,7 @@ Pitches move up or down using the Lilypond relative pitch entry convention.
     * Thus, `c g` will put the g below the c since the 4th below is smaller than the 5th above.
     * To select the more distant upper pitch, you'd write `c ^g`
     * Similarly you'd write `c /d` to put choose the d a 7th below the c.
-    * Use multiple octave marks to move by more than 1 octave, e.g. `\\c` or `^^c` to move down or up by 2 octaves.
+    * Use multiple octave marks to move by more than 1 octave, e.g. `//c` or `^^c` to move down or up by 2 octaves.
     * The first pitch in a melody is relative to Middle C (midi #60). 
     * Example:
       ```
