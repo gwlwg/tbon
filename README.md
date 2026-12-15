@@ -219,6 +219,29 @@ Pitches move up or down using the Lilypond relative pitch entry convention.
       ```
       ![](doc/img/octaves.png)
 
+#### Absolute octave mode (`O=`)
+
+By default octaves are *relative* (above). If you would rather think in a fixed
+register, switch to *absolute* mode with the `O=` directive:
+
+  * `O=<n>` selects absolute mode and sets the register to octave `n`, using
+    Scientific Pitch Notation, so `O=4` is the octave that starts at Middle C
+    (`c` = 60, `g` = 67, `b` = 71).
+  * In absolute mode each letter sits in that register regardless of the
+    preceding note; `^` / `/` shift a *single* pitch up/down and do **not**
+    carry to the next note.
+  * `O=rel` returns to the default relative mode.
+  * `O=` is per-part (like `K=`, `V=`) and may be changed at any point.
+
+    ```
+    O=4 c g c g | c d e f |      # all in the middle-C octave
+    O=4 c d e f g a b ^c |       # a full ascending scale; only the top c needs ^
+    ```
+
+  A piece is normally all relative or all absolute; put a single `O=4` at the
+  top of a file to write the whole thing in absolute. See
+  [doc/octave-mode-spec.md](doc/octave-mode-spec.md) for the full design.
+
 #### Beat Note
 
   * Syntax: `B=N` where N is one of

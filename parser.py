@@ -29,7 +29,7 @@ def parse(source):
         bar = (wsc* (meta / beat) wsc+)+ barline
         meta = beatspec / key / tempo /
                relativetempo / velocity /
-               de_emphasis / channel / instrument
+               de_emphasis / channel / instrument / octavemode
         beatspec = "B=" ("2." / "2" / "4." / "4" / "8." / "8")
         key = "K=" keyname
         keyname = ~r"[a-gA-G](@|#)?"
@@ -41,6 +41,8 @@ def parse(source):
         partnum = ~r"[1-9][0-9]*"i
         instrument = "I=" inum
         inum = ~r"[1-9][0-9]*"i
+        octavemode = "O=" octavemodeval
+        octavemodeval = "rel" / ~r"[0-9]+"
         floatnum = ~r"\d*\.?\d+"i
         chnum = ~r"\d*\.?\d+"i
         beat = subbeat+
@@ -418,6 +420,9 @@ class MidiEvaluator():
             bar_beat_index=0,
             bar_subbeats=0,
             octave=5, ## middle C, midi number 60
+            octave_mode='relative', ## 'relative' (default) or 'absolute'
+            register=5, ## absolute-mode register (internal); set by O=<n>
+            pending_octave=0, ## net octave symbols accumulated for next pitch
             alteration=0,
             pitchname=self.pitch_order[0],
             bar_accidentals={},
@@ -740,17 +745,39 @@ class MidiEvaluator():
 
     def octave_up(self, node, children):
         """
-        Octave up adds 1 to the octave shift count for next pitch.
+        Octave up adds 1 to the pending octave shift for the next pitch.
         """
         state = self.processing_state
-        state['octave'] += 1
+        state['pending_octave'] += 1
 
     def octave_down(self, node, children):
         """
-        Octave down subtracts 1 from the octave shift count for next pitch.
+        Octave down subtracts 1 from the pending octave shift for next pitch.
         """
         state = self.processing_state
-        state['octave'] -= 1
+        state['pending_octave'] -= 1
+
+    @staticmethod
+    def user_octave_to_internal(user_octave):
+        """
+        Convert a user-facing Scientific Pitch Notation octave number (O=4 is
+        the middle-C octave) to tbon's internal octave integer. This is the one
+        place the +1 conversion lives (spec decision D1).
+        """
+        return int(user_octave) + 1
+
+    def octavemode(self, node, children):
+        """
+        Handle the O= directive. O=rel selects relative mode (the default);
+        O=<n> selects absolute mode and sets the register to user octave n.
+        """
+        state = self.processing_state
+        value = node.text.split('=', 1)[1].strip()
+        if value == 'rel':
+            state['octave_mode'] = 'relative'
+        else:
+            state['octave_mode'] = 'absolute'
+            state['register'] = self.user_octave_to_internal(value)
 
     def doublesharp(self, node, children):
         """ Adds 1 to current pitch alteration count """
@@ -830,7 +857,17 @@ class MidiEvaluator():
                    "(Can't mix numeric and alpha pitches in same file.)")
             msg = msg.format(pitchname)
             raise ValueError(msg)
-        state['octave'] += self.octave_change(state['pitchname'], pitchname)
+        if state['octave_mode'] == 'absolute':
+            ## Fixed register: ignore the predecessor, place the pitch in the
+            ## current register plus any octave symbols on this pitch.
+            state['octave'] = state['register'] + state['pending_octave']
+        else:
+            ## Relative (default): nearest interval to predecessor, plus any
+            ## octave symbols, carried forward in state['octave'].
+            state['octave'] += (state['pending_octave']
+                                + self.octave_change(state['pitchname'],
+                                                     pitchname))
+        state['pending_octave'] = 0
 
         if state['alteration'] != 0:
             ## Check for None which indicatas a natural sign.
