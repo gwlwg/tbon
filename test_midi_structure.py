@@ -129,6 +129,8 @@ def test_happy_note_durations(tmp_path):
                 pending.setdefault(msg.note, []).append(abs_ticks)
             elif msg.type == 'note_off' or (msg.type == 'note_on'
                                             and msg.velocity == 0):
+                if not pending.get(msg.note):
+                    continue  # e.g. the trailing silent end-pad note
                 start = pending[msg.note].pop(0)
                 notes.append((start / tpb, msg.note, (abs_ticks - start) / tpb))
     # After a 2-beat rest, beat 3 is "55": two eighth-notes. In K=F the
@@ -181,15 +183,22 @@ def test_happy_tempo(tmp_path):
 
 # --- final note must not be clipped: end-of-track is padded past it ---
 
-def _last_note_off_tick(mf):
+def _last_audible_note_off_tick(mf):
+    """Tick of the last note-off belonging to an *audible* (velocity > 0)
+    note. The trailing silent end-pad note (velocity 0) is ignored."""
     last = 0
     for track in mf.tracks:
         abs_ticks = 0
+        pending = {}
         for msg in track:
             abs_ticks += msg.time
-            if msg.type == 'note_off' or (msg.type == 'note_on'
-                                          and msg.velocity == 0):
-                last = max(last, abs_ticks)
+            if msg.type == 'note_on' and msg.velocity > 0:
+                pending.setdefault(msg.note, []).append(abs_ticks)
+            elif msg.type == 'note_off' or (msg.type == 'note_on'
+                                            and msg.velocity == 0):
+                if pending.get(msg.note):
+                    pending[msg.note].pop(0)
+                    last = max(last, abs_ticks)
     return last
 
 
@@ -206,7 +215,8 @@ def _end_of_track_tick(mf):
 
 @pytest.mark.parametrize('name', ALL_EXAMPLES)
 def test_end_of_track_padded_past_last_note(name, tmp_path):
-    """End-of-track must sit after the last note-off, so players that stop at
-    end-of-track (e.g. SDL_mixer / pygame) do not clip the final note."""
+    """End-of-track must sit after the last *audible* note-off, so players
+    that measure the song by note events and stop at the end (e.g. SDL_mixer
+    / pygame) do not clip the final note."""
     _ev, mf = _build(name, tmp_path)
-    assert _end_of_track_tick(mf) > _last_note_off_tick(mf)
+    assert _end_of_track_tick(mf) > _last_audible_note_off_tick(mf)
