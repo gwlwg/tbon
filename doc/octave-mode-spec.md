@@ -1,7 +1,7 @@
 # Octave mode (`O=`) — mini-spec (DRAFT)
 
-Status: **design finalized, not yet implemented.** All open decisions
-(D1–D5) are resolved. Default behaviour is unchanged until this is built.
+Status: **implemented** (commit on `master`; see `test_octave_mode.py`). All
+open decisions (D1–D5) are resolved. Default behaviour is unchanged.
 
 ## 1. Motivation
 
