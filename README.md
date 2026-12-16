@@ -245,6 +245,9 @@ register, switch to *absolute* mode with the `O=` directive:
   * In absolute mode each letter sits in that register regardless of the
     preceding note; `^` / `/` shift a *single* pitch up/down and do **not**
     carry to the next note.
+  * With numeric pitches, `O=<n>` sets the octave of the tonic and the other
+    degrees ascend from it: in `K=G O=4`, `1` is the `g` above Middle C and
+    `1 2 3 4 5 6 7` goes up from there to `f#`.
   * `O=rel` returns to the default relative mode.
   * `O=` is per-part (like `K=`, `V=`) and may be changed at any point.
 

@@ -877,6 +877,11 @@ class MidiEvaluator():
             ## Fixed register: ignore the predecessor, place the pitch in the
             ## current register plus any octave symbols on this pitch.
             state['octave'] = state['register'] + state['pending_octave']
+            if pitchname in '1234567':
+                ## The register fixes the octave of the tonic; the other
+                ## degrees ascend from it.
+                state['octave'] += keysigs.tonic_octave_shift(
+                    state['keyname'])
         else:
             ## Relative (default): nearest interval to predecessor, plus any
             ## octave symbols, carried forward in state['octave'].

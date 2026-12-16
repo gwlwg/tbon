@@ -3,6 +3,8 @@
 See doc/octave-mode-spec.md. Relative mode is the default and unchanged; these
 tests cover the new absolute behaviour and that it does not leak into relative.
 """
+import pytest
+import keysigs
 from parser import MidiEvaluator
 
 
@@ -74,3 +76,23 @@ def test_mode_switch_back_to_relative_resumes_from_last_note():
 def test_octave_mode_is_per_part():
     # O=4 in part 1 must not affect part 2 (which stays relative).
     assert _pitches('P=1 O=4 g | P=2 g') == [[67], [55]]
+
+
+@pytest.mark.parametrize('key', sorted(keysigs.KEYOFFSETS))
+def test_numeric_tonic_matches_its_letter_in_every_key(key):
+    prefix = 'K={} O=4 '.format(key)
+    assert (_pitches(prefix + '1', numeric=True)
+            == _pitches(prefix + key[0].lower()))
+
+
+def test_numeric_degrees_ascend_from_the_tonic():
+    assert (_pitches('K=G O=4 1 2 3 4 5 6 7 ^1', numeric=True)
+            == [67, 69, 71, 72, 74, 76, 78, 79])
+
+
+def test_numeric_relative_resumes_from_the_sounding_note():
+    assert _pitches('K=G O=4 1 O=rel 2 7', numeric=True) == [67, 69, 66]
+
+
+def test_numeric_relative_mode_is_unchanged():
+    assert _pitches('K=G 1 3 5', numeric=True) == [55, 59, 62]

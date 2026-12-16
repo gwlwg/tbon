@@ -114,6 +114,16 @@ KEYOFFSETS = {
     'g': -5,
     'd':2,
 }
+def tonic_octave_shift(keyname):
+    """
+    KEYOFFSETS puts the tonic at its instance nearest to c, which may be in
+    the octave below. Return the number of octaves to add so that the tonic
+    falls where its letter name does, i.e. in the octave starting at c.
+    (C-flat is below c but belongs to the same octave as c.)
+    """
+    below = KEYOFFSETS[keyname] < 0 and keyname[0].lower() != 'c'
+    return 1 if below else 0
+
 def key_offset_semitones(keyname):
     """ TBD """
     return KEYOFFSETS[keyname]

@@ -93,16 +93,21 @@ O=4 c | O=5 c | O=3 c  -> 60 72 48
 
 ## 6. Numeric pitches (`1`–`7`)
 
-Numeric degrees resolve to scale degrees of the current key, then occupy
-register `R` exactly as letters do:
+Numeric degrees resolve to scale degrees of the current key. The register `R`
+fixes the octave of the **tonic**: `1` sounds exactly like the letter that names
+the key. Degrees `2`–`7` ascend from there, so they may extend past the `b` of
+that octave:
 
 ```
 K=C O=4 1 5        -> 60 67
 K=F O=4 1          -> 65            # tonic F, in the middle-C octave
+K=G O=4 1234567    -> 67 69 71 72 74 76 78   # ascending from g, up to f#
 ```
 
-The key-offset that maps `1`→tonic is applied as today; only the octave term
-changes between modes.
+The key-offset that maps `1`→tonic is applied as in relative mode, but that
+offset takes the tonic nearest to `c`, which for keys such as G, A and B is in
+the octave below. Absolute mode adds an octave in those keys
+(`keysigs.tonic_octave_shift`).
 
 ## 7. Chords, rolls, ornaments
 
@@ -155,7 +160,8 @@ Relative mode keeps today's nearest-interval stacking.
 - Regression: full existing suite unchanged.
 - `O=4 c g` → 60 67; `O=5 c` → 72 (SPN: user octave 5 = internal 6).
 - Marks don't carry: `O=4 c ^d d` → 60 74 62.
-- Numeric: `K=C O=4 1 5` → 60 67; `K=F O=4 1` → 65.
+- Numeric: `K=C O=4 1 5` → 60 67; `K=F O=4 1` → 65;
+  `1` equals the tonic letter in every key.
 - Chord literal: `O=4 (gce)` → 67 60 64.
 - Mode-switch resume: `O=5 c O=rel d` lands `d` relative to the real last note.
 - Per-part independence: `O=` in `P=1` does not affect `P=2`.
