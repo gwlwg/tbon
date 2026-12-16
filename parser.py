@@ -200,8 +200,8 @@ class MidiPreEvaluator():
             pstate = self.new_part_state(newpindex)
             self.partstates[newpindex] = pstate
             self.processing_state = self.partstates[newpindex]
-            self.current_part = newpindex
             self.beat_map[newpartnumber] = []
+        self.current_part = newpindex
 
     def new_part_state(self, pindex):
         """ Returns a new part state dict """

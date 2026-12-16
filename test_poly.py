@@ -47,3 +47,14 @@ def evaluate(source, expected,
     for i, part in enumerate(m.output):
         for j, note in enumerate(part):
             assert note == approx(expected[i][j])
+
+
+def test_returning_to_an_earlier_part():
+    """ Bars and directives belong to the part that was returned to """
+    m = MidiEvaluator()
+    m.eval('P=1 c d | P=2 d e | P=1 K=G T=90 I=5 e f g |', verbosity=0)
+    assert m.beat_map == {1: (2, 3), 2: (2,)}
+    assert ('M', 2.0, 3, 4, 0) in m.meta_output   # meter: part 1
+    assert ('K', 2.0, (1, 0), 0) in m.meta_output # key: part 1
+    assert ('I', 2.0, 5, 0, 1) in m.meta_output   # instrument: part 1
+    assert ('T', 2.0, 90) in m.meta_output        # tempo is not ignored
