@@ -36,6 +36,10 @@ z - cc | d c f  | e - cc | d c ^g | f - cc |
 /* Absolute octave mode: O=4 is the octave starting at Middle C.
    Each letter stays in that register; only the top c needs ^. */
 K=C O=4 c d e f g a b ^c |
+
+/* Repeats: *2 right after a barline plays that bar twice in all.
+   You can also write it as a superscript: |² */
+c e g e |*2 d f a f |² c - - - |
 """
 
 ## Dark colour palette.
