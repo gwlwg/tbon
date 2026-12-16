@@ -664,8 +664,11 @@ class MidiEvaluator():
         bindex = state['beat_index']
         start = state['subbeat_starts'][bindex][0]
         end = start + self.beat_lengths[bindex]
-        self.metronome_output.append([pitchnumber, start, end,
-                                      velocity, channel])
+        if self.current_part == 0:
+            ## Only part 1 drives the metronome; other parts would add
+            ## duplicate clicks.
+            self.metronome_output.append([pitchnumber, start, end,
+                                          velocity, channel])
 
         ## Update indices
         state['subbeats'] = 0

@@ -58,3 +58,12 @@ def test_returning_to_an_earlier_part():
     assert ('K', 2.0, (1, 0), 0) in m.meta_output # key: part 1
     assert ('I', 2.0, 5, 0, 1) in m.meta_output   # instrument: part 1
     assert ('T', 2.0, 90) in m.meta_output        # tempo is not ignored
+
+
+def test_metronome_follows_part_1_only():
+    """ Extra parts must not duplicate the clicks """
+    one, two = MidiEvaluator(), MidiEvaluator()
+    one.eval('P=1 c d | e f |', verbosity=0)
+    two.eval('P=1 c d | P=2 c d | e f | P=1 e f |', verbosity=0)
+    assert one.metronome_output == two.metronome_output
+    assert len(one.metronome_output) == 4

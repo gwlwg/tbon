@@ -37,3 +37,17 @@ def test_default_source_is_valid(tmp_path):
     gui.generate_midi(gui.DEFAULT_SOURCE, path=out)
     with open(out, "rb") as handle:
         assert handle.read(4) == b"MThd"
+
+
+def test_metronome_adds_one_click_per_beat_of_part_1(tmp_path):
+    mido = pytest.importorskip("mido")
+    src = 'P=1 O=4 c d e | f g | P=2 O=3 c - - | f - |'
+
+    def clicks(metronome):
+        out = str(tmp_path / "m.mid")
+        gui.generate_midi(src, path=out, metronome=metronome)
+        return [m.note for m in mido.MidiFile(out)
+                if m.type == 'note_on' and m.velocity and m.channel == 9]
+
+    assert clicks(False) == []
+    assert clicks(True) == [76, 77, 77, 76, 77]

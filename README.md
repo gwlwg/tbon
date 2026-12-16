@@ -583,6 +583,10 @@ MIDI that tbon generates. Pitches may be letters or numbers; tbon
 [works out which](#choosing-letters-or-numbers-n). Playback uses your operating
 system's built-in General MIDI synthesizer, so no soundfont is required.
 
+Tick **Metronome** to hear a click on every beat of part 1, with a higher sound
+on the first beat of each bar. The change takes effect the next time you press
+Play.
+
 It needs `pygame` in addition to tbon's own dependencies:
 ```
 py -m pip install pygame

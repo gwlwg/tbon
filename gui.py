@@ -54,14 +54,15 @@ ERROR_FG = "#ff6b6b"  # error messages
 CURSOR = "#d4d4d4"    # text caret
 
 
-def generate_midi(source, path):
+def generate_midi(source, path, metronome=False):
     """Evaluate tbon *source* and write a MIDI file to *path*.
 
+    If *metronome* is true, add a track that clicks on every beat of part 1.
     Any error raised by tbon/parsimonious on invalid input propagates to
     the caller so it can be shown to the user.
     """
     ev = tbon.evaluate(source)
-    tbon.make_midi(ev, path, quiet=True, metronome=0)
+    tbon.make_midi(ev, path, quiet=True, metronome=2 if metronome else 0)
     return path
 
 
@@ -124,6 +125,12 @@ class TbonGui:
         style.configure("TFrame", background=BG)
         style.configure("TLabel", background=BG, foreground=FG)
         style.configure("Status.TLabel", background=PANEL, foreground=MUTED)
+        style.configure("TCheckbutton", background=BG, foreground=FG,
+                        indicatorbackground=PANEL, indicatorforeground=FG)
+        style.map("TCheckbutton",
+                  background=[("active", BG)],
+                  foreground=[("active", FG)],
+                  indicatorbackground=[("selected", ACCENT)])
         style.configure("TButton", background=ACCENT, foreground="#ffffff",
                         borderwidth=0, focusthickness=0, padding=(12, 4))
         style.map("TButton",
@@ -138,6 +145,11 @@ class TbonGui:
             side="left", padx=(0, 4))
         ttk.Button(bar, text="■ Stop (Esc)", command=self.on_stop).pack(
             side="left")
+
+        ## Takes effect the next time Play is pressed.
+        self.metronome = tk.BooleanVar(value=False)
+        ttk.Checkbutton(bar, text="Metronome", variable=self.metronome).pack(
+            side="left", padx=(16, 0))
 
     def _build_editor(self):
         self.editor = scrolledtext.ScrolledText(
@@ -174,7 +186,8 @@ class TbonGui:
                 pass
 
         try:
-            generate_midi(source, self._midi_path)
+            generate_midi(source, self._midi_path,
+                          metronome=self.metronome.get())
         except Exception as exc:  # parse / evaluation error
             self._set_status("Error: {}".format(exc), error=True)
             return
