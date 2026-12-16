@@ -16,9 +16,16 @@ from parser import MidiEvaluator
 ## Beats of trailing silence added after the last note so players that stop
 ## at end-of-track (e.g. SDL_mixer / pygame) do not clip the final note.
 END_PAD_BEATS = 1.0
-def evaluate(source, numeric=True):
-    """ Run the MidiEvaluator and return the output """
-    if numeric:
+def evaluate(source, numeric=None):
+    """
+    Run the MidiEvaluator and return the output.
+
+    By default the notation (letters or numbers) is inferred from the source.
+    Pass numeric=True or False to require one unless the source has N=.
+    """
+    if numeric is None:
+        pitches = None
+    elif numeric:
         pitches = tuple('1234567')
     else:
         pitches = tuple('cdefgab')
@@ -231,9 +238,7 @@ if __name__ == '__main__':
     for f in _files:
         _name, _ext = os.path.splitext(f)
         if _ext.lower() not in (".tba", ".tbn"):
-            raise Exception("File xxtension must be .tba or .tbn")
-        else:
-            _numeric = _ext.lower() == ".tbn"
+            raise Exception("File extension must be .tba or .tbn")
 
         _outfile = _name + ".mid"
         _metro_outfile = _name + "_metronome_only.mid"
@@ -244,7 +249,7 @@ if __name__ == '__main__':
             _source = infile.read()
         if not _args.quiet:
             print(_source)
-        _tbon = evaluate(_source, _numeric)
+        _tbon = evaluate(_source)
         if _args.verbose:
             print(_tbon.output)
 

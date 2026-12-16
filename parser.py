@@ -32,7 +32,8 @@ def parse(source):
         repeatend = ~r"\s|/\*|\Z"
         meta = beatspec / key / tempo /
                relativetempo / velocity /
-               de_emphasis / channel / instrument / octavemode
+               de_emphasis / channel / instrument / octavemode /
+               notation
         beatspec = "B=" ("2." / "2" / "4." / "4" / "8." / "8")
         key = "K=" keyname
         keyname = ~r"[a-gA-G](@|#)?"
@@ -46,6 +47,8 @@ def parse(source):
         inum = ~r"[1-9][0-9]*"i
         octavemode = "O=" octavemodeval
         octavemodeval = "rel" / ~r"[0-9]+"
+        notation = "N=" notationval
+        notationval = "abc" / "num"
         floatnum = ~r"\d*\.?\d+"i
         chnum = ~r"\d*\.?\d+"i
         beat = subbeat+
@@ -92,6 +95,18 @@ def play_count(node):
     suffix = node.children[-1].text
     ## NFKC maps superscript digits to ordinary ones.
     return int(unicodedata.normalize('NFKC', suffix).lstrip('*') or 1)
+
+## Pitch notations selectable with the N= directive. The characters are in
+## scale order, so a character's index is its degree (0-6).
+NOTATIONS = {'abc': 'cdefgab', 'num': '1234567'}
+DEGREE_SEMITONES = (0, 2, 4, 5, 7, 9, 11)
+
+def pitch_degree(pitchname):
+    """ Return the degree, 0-6, of pitchname in whichever notation has it """
+    for order in NOTATIONS.values():
+        if pitchname in order:
+            return order.index(pitchname)
+    raise ValueError("\nInvalid pitch character, '{}'.".format(pitchname))
 
 ## Sub-beat tyoe constants
 NOTE = 0
@@ -373,6 +388,11 @@ class MidiEvaluator():
     both velocity and channel number. Its primary purpose is to simplify the
     creation of test cases where those items are not needed.
 
+    The constructor's "pitch_order" argument forces the initial notation of
+    every part: tuple('cdefgab') for letters or tuple('1234567') for numbers.
+    By default each part's notation is inferred from its first pitch. In
+    either case an N= directive in the source takes precedence.
+
     The self.output list is actually a list of tuples of tuples. The extra
     level is needed to handle compositions in multiple voices, so the actual
     format is
@@ -407,12 +427,14 @@ class MidiEvaluator():
     self.beat_map: List of number of beats in each measure
     """
     def __init__(self,
-                 pitch_order=tuple('cdefgab'),
+                 pitch_order=None,
                  ignore_velocity=False):
         self.first_tempo = 120
-        self.pitch_order = pitch_order
+        if pitch_order is None:
+            self.initial_notation = None
+        else:
+            self.initial_notation = 'num' if '1' in pitch_order else 'abc'
         self.ignore_velocity = ignore_velocity
-        self.pitch_midinumber = dict(zip(pitch_order, (0, 2, 4, 5, 7, 9, 11)))
         self.output = []
         self.metronome_output = []
         self.meta_output = []
@@ -439,7 +461,8 @@ class MidiEvaluator():
             register=5, ## absolute-mode register (internal); set by O=<n>
             pending_octave=0, ## net octave symbols accumulated for next pitch
             alteration=0,
-            pitchname=self.pitch_order[0],
+            notation=self.initial_notation, ## None until known
+            pitchname='c', ## relative octaves start from middle C
             bar_accidentals={},
             in_chord=NOTE,
             chord_tone_count=0,
@@ -795,6 +818,13 @@ class MidiEvaluator():
             state['octave_mode'] = 'absolute'
             state['register'] = self.user_octave_to_internal(value)
 
+    def notation(self, node, children):
+        """
+        Handle the N= directive: the current part's pitches are letters
+        (N=abc) or scale degrees (N=num) until the next N=.
+        """
+        self.processing_state['notation'] = node.children[1].text
+
     def doublesharp(self, node, children):
         """ Adds 1 to current pitch alteration count """
         state = self.processing_state
@@ -867,17 +897,20 @@ class MidiEvaluator():
         """
         state = self.processing_state
         pitchname = node.text.strip()
-        if pitchname not in self.pitch_order:
+        if state['notation'] is None:
+            ## First pitch of a part without N=: infer the notation.
+            state['notation'] = 'num' if pitchname in NOTATIONS['num'] else 'abc'
+        if pitchname not in NOTATIONS[state['notation']]:
             ## User is trying to mix alpha and numeric pitches
-            msg = ("\nInvalid pitch character, '{}'. "
-                   "(Can't mix numeric and alpha pitches in same file.)")
-            msg = msg.format(pitchname)
+            msg = ("\nInvalid pitch character, '{}'. The current notation is "
+                   "N={}. (Use N=abc for letters or N=num for numbers.)")
+            msg = msg.format(pitchname, state['notation'])
             raise ValueError(msg)
         if state['octave_mode'] == 'absolute':
             ## Fixed register: ignore the predecessor, place the pitch in the
             ## current register plus any octave symbols on this pitch.
             state['octave'] = state['register'] + state['pending_octave']
-            if pitchname in '1234567':
+            if state['notation'] == 'num':
                 ## The register fixes the octave of the tonic; the other
                 ## degrees ascend from it.
                 state['octave'] += keysigs.tonic_octave_shift(
@@ -902,7 +935,7 @@ class MidiEvaluator():
         ## For numeric pitchnames the 'alteration' above includes an
         ## offset that maps 1 to the tonic of the current key.
 
-        pitchnumber = self.pitch_midinumber[pitchname]
+        pitchnumber = DEGREE_SEMITONES[pitch_degree(pitchname)]
         pitchnumber += alteration + 12 * state['octave']
         ## De-emphasize offbeats according to current de_emphasis value
         if self.is_downbeat(state):
@@ -1035,8 +1068,7 @@ class MidiEvaluator():
         Returns the musical interval number between the pitchnames assuming the
         second pitch is the nearest higher from the first.
         """
-        order = self.pitch_order
-        return 1 + (order.index(pname1) - order.index(pname0)) % len(order)
+        return 1 + (pitch_degree(pname1) - pitch_degree(pname0)) % 7
 
     def octave_change(self, pname0, pname1):
         """
@@ -1048,9 +1080,8 @@ class MidiEvaluator():
             return 0
         higher = interval < 5
         lower = not higher
-        order = self.pitch_order
-        index0 = order.index(pname0)
-        index1 = order.index(pname1)
+        index0 = pitch_degree(pname0)
+        index1 = pitch_degree(pname1)
 
         if higher and index1 > index0:
             result = 0

@@ -150,6 +150,21 @@ are represented by `a b c d e f g`.
   * Tbon also supports movable pitches `1 2 3 4 5 6 7`.
     * `1` corresponds to the tonic of the current key. 
 
+#### Choosing letters or numbers (`N=`)
+Tbon works out which pitch names you are using from the first pitch of each part, so you normally don't need to say. To state it explicitly, use `N=abc` for letters or `N=num` for numbers.
+  * `N=` applies to the current part until the next `N=`. Put it at the start of a bar.
+  * Use it to change notation within a part:
+    ```
+    O=4 N=abc c e g | N=num 1 3 5 |
+    ```
+  * Each part has its own notation:
+    ```
+    P=1 N=abc O=4 c e g | d f a |
+    P=2 N=num O=3 1 3 5 | 2 4 6 |
+    ```
+  * Mixing letters and numbers without an `N=` in between is an error.
+  * When you change notation in relative octave mode, the octave of the next pitch is unspecified. Use [absolute octave mode](#absolute-octave-mode-o) or don't rely on it.
+
 #### Dash  `-`
 continues notes and rests within and across beats (i.e. a tie). The tbon documentation sometimes refers to dashes as "holds."
 
@@ -563,10 +578,10 @@ To dive deeper, look at `parser.py` and `test_parser.py`.
 
 ## Graphical interface (GUI)
 `gui.py` is a small dark-mode desktop app for quickly auditioning tbon
-notation: type (or paste) tbon in the text box, choose whether pitches are
-letters (`a-g`) or numbers (`1-7`), and press **Play** to hear the MIDI that
-tbon generates. Playback uses your operating system's built-in General MIDI
-synthesizer, so no soundfont is required.
+notation: type (or paste) tbon in the text box and press **Play** to hear the
+MIDI that tbon generates. Pitches may be letters or numbers; tbon
+[works out which](#choosing-letters-or-numbers-n). Playback uses your operating
+system's built-in General MIDI synthesizer, so no soundfont is required.
 
 It needs `pygame` in addition to tbon's own dependencies:
 ```
@@ -608,9 +623,8 @@ optional arguments:
      The first contains just the music you entered. The second has a separate metronome track that follows your tempo and metter changes. You may find this quite useful for learning transcribed music. The metronome only file has just the metronome and can be useful for testing how well you play or sing a piece without accompaniment.
 
 ### File extensions
-  * Tbon uses the file extension to determine whether to expect numbers or letters as pitch names.
-  * `.tba` indicates letters.
-  * `.tbn` indicates numbers.
+  * By convention, `.tba` indicates letters as pitch names and `.tbn` indicates numbers.
+  * The extension doesn't affect how the file is read: the notation is [determined from the contents](#choosing-letters-or-numbers-n).
   * Any other extension is an error.
 ### Beat maps
   * Since tbon lets you change meters implicitly by the number of beats in each bar, some means of checking that you didn't add or omit unwanted beats is needed.

@@ -54,13 +54,13 @@ ERROR_FG = "#ff6b6b"  # error messages
 CURSOR = "#d4d4d4"    # text caret
 
 
-def generate_midi(source, numeric, path):
+def generate_midi(source, path):
     """Evaluate tbon *source* and write a MIDI file to *path*.
 
     Any error raised by tbon/parsimonious on invalid input propagates to
     the caller so it can be shown to the user.
     """
-    ev = tbon.evaluate(source, numeric=numeric)
+    ev = tbon.evaluate(source)
     tbon.make_midi(ev, path, quiet=True, metronome=0)
     return path
 
@@ -124,10 +124,6 @@ class TbonGui:
         style.configure("TFrame", background=BG)
         style.configure("TLabel", background=BG, foreground=FG)
         style.configure("Status.TLabel", background=PANEL, foreground=MUTED)
-        style.configure("TRadiobutton", background=BG, foreground=FG)
-        style.map("TRadiobutton",
-                  background=[("active", BG)],
-                  foreground=[("active", FG)])
         style.configure("TButton", background=ACCENT, foreground="#ffffff",
                         borderwidth=0, focusthickness=0, padding=(12, 4))
         style.map("TButton",
@@ -138,15 +134,8 @@ class TbonGui:
         bar = ttk.Frame(self.root, padding=8)
         bar.pack(fill="x")
 
-        self.mode = tk.StringVar(value="letters")
-        ttk.Label(bar, text="Pitches:").pack(side="left")
-        ttk.Radiobutton(bar, text="Letters (a-g)", value="letters",
-                        variable=self.mode).pack(side="left")
-        ttk.Radiobutton(bar, text="Numbers (1-7)", value="numbers",
-                        variable=self.mode).pack(side="left")
-
         ttk.Button(bar, text="▶ Play (F5)", command=self.on_play).pack(
-            side="left", padx=(16, 4))
+            side="left", padx=(0, 4))
         ttk.Button(bar, text="■ Stop (Esc)", command=self.on_stop).pack(
             side="left")
 
@@ -174,7 +163,6 @@ class TbonGui:
 
     def on_play(self, event=None):
         source = self.editor.get("1.0", "end")
-        numeric = self.mode.get() == "numbers"
 
         ## Stop and release the previous file before overwriting it, or
         ## Windows keeps it locked.
@@ -186,7 +174,7 @@ class TbonGui:
                 pass
 
         try:
-            generate_midi(source, numeric, self._midi_path)
+            generate_midi(source, self._midi_path)
         except Exception as exc:  # parse / evaluation error
             self._set_status("Error: {}".format(exc), error=True)
             return
