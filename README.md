@@ -130,6 +130,21 @@ is determined by the number of beats between barlines ('|')
     a bc d ef : g - - :
     ```
 
+#### Repeating a bar (`*n`)
+Put `*n` right after a barline to play that bar `n` times in all.
+  * Example:
+    ```
+    O=4 c e g |*2 d - - |
+    /* is the same as */
+    O=4 c e g | c e g | d - - |
+    ```
+  * You may also write the count as a superscript: `|²` is the same as `|*2`.
+  * Only the bar that ends at that barline is repeated: in `a b | c d |*2` only `c d` is played twice. There is no notation for repeating a group of bars.
+  * Leave no space before the count and at least one after it: `|*2 d`, not `| *2 d` or `|*2d`.
+  * Directives inside the bar (`K=`, `T=`, `O=`, etc.) are applied again on each repetition.
+  * Every repetition counts as a bar in the [beat map](#beat-maps).
+  * **Use it with [absolute octave mode](#absolute-octave-mode-o).** In relative mode the octave of the repetitions is unspecified and may change in future versions. Don't rely on it.
+
 #### Pitch names
 are represented by `a b c d e f g`. 
   * Tbon also supports movable pitches `1 2 3 4 5 6 7`.

@@ -13,6 +13,7 @@ Copyright 2017 Ellis & Grant, Inc.
 ## pylint: disable=too-many-statements, invalid-name
 ## pylint: disable=too-many-lines
 #######################################################################
+import unicodedata
 import keysigs
 from parsimonious.grammar import Grammar
 
@@ -26,7 +27,9 @@ def parse(source):
         partswitch = "P=" partnum
         wsc = comment / ws+
         comment = ws* ~r"/\*.*?\*/"s ws*
-        bar = (wsc* (meta / beat) wsc+)+ barline
+        bar = (wsc* (meta / beat) wsc+)+ barline repeat?
+        repeat = (("*" ~r"[1-9][0-9]*") / ~r"[¹²³⁴⁵⁶⁷⁸⁹][⁰¹²³⁴⁵⁶⁷⁸⁹]*") &repeatend
+        repeatend = ~r"\s|/\*|\Z"
         meta = beatspec / key / tempo /
                relativetempo / velocity /
                de_emphasis / channel / instrument / octavemode
@@ -79,6 +82,17 @@ def parse(source):
     return grammar.parse(source)
 #pylint: enable=anomalous-backslash-in-string
 
+def play_count(node):
+    """
+    Return how many times a parse node is to be evaluated: n for a bar that
+    ends in |*n (or a superscript, e.g. |²), otherwise 1.
+    """
+    if node.expr_name != 'bar':
+        return 1
+    suffix = node.children[-1].text
+    ## NFKC maps superscript digits to ordinary ones.
+    return int(unicodedata.normalize('NFKC', suffix).lstrip('*') or 1)
+
 ## Sub-beat tyoe constants
 NOTE = 0
 CHORD = 1
@@ -129,7 +143,8 @@ class MidiPreEvaluator():
         node = parse(source) if isinstance(source, str) else source
         method = getattr(self, node.expr_name, lambda node, children: children)
         ## Recursively evaluate subtree
-        method(node, [self.eval(n, verbosity) for n in node])
+        for _ in range(play_count(node)):
+            method(node, [self.eval(n, verbosity) for n in node])
         self.show_progress(node, verbosity)
         return self.output
 
@@ -461,7 +476,8 @@ class MidiEvaluator():
         node = parse(source) if isinstance(source, str) else source
         method = getattr(self, node.expr_name, lambda node, children: children)
         ## Recursively evaluate subtree
-        method(node, [self.eval(n, verbosity) for n in node])
+        for _ in range(play_count(node)):
+            method(node, [self.eval(n, verbosity) for n in node])
         self.show_progress(node, verbosity)
         return self.output
 
