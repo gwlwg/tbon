@@ -28,7 +28,16 @@ import pygame
 import tbon
 
 DEFAULT_SOURCE = """\
-/* Happy Birthday in F major. Press Play to hear it. */
+/* Rhythm patterns on one note, written with numbers. */
+K=C O=4 T=60
+1111|*3
+111-1-1-|*3
+1-111-1-|*3
+1-1-111-|*3
+
+/* Happy Birthday in F major. The first line goes back to letters,
+   relative octaves and the default tempo. */
+N=abc O=rel T=120
 K=F
 z - cc | d c f  | e - cc | d c ^g | f - cc |
 ^c a f | e d ^bb | a f g  | f - - |
